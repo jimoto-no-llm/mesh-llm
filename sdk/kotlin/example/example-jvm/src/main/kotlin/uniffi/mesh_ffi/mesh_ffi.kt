@@ -660,6 +660,8 @@ internal object IntegrityCheckingUniffiLib {
     }
     external fun uniffi_mesh_ffi_checksum_func_create_client(
     ): Short
+    external fun uniffi_mesh_ffi_checksum_func_generate_owner_keypair_hex(
+    ): Short
     external fun uniffi_mesh_ffi_checksum_method_meshclienthandle_cancel(
     ): Short
     external fun uniffi_mesh_ffi_checksum_method_meshclienthandle_chat(
@@ -721,6 +723,8 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_mesh_ffi_fn_func_create_client(`ownerKeypairBytesHex`: RustBuffer.ByValue,`inviteToken`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Long
+    external fun uniffi_mesh_ffi_fn_func_generate_owner_keypair_hex(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     external fun ffi_mesh_ffi_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     external fun ffi_mesh_ffi_rustbuffer_from_bytes(`bytes`: ForeignBytes.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -840,34 +844,37 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
-    if (lib.uniffi_mesh_ffi_checksum_func_create_client() != 44334.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_func_create_client() != 22190.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_cancel() != 27338.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_func_generate_owner_keypair_hex() != 23190.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_chat() != 32798.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_cancel() != 54410.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_disconnect() != 49378.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_chat() != 32610.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_join() != 60918.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_disconnect() != 31650.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_list_models() != 47189.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_join() != 59965.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_reconnect() != 11257.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_list_models() != 40439.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_responses() != 13271.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_reconnect() != 31942.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_status() != 11480.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_responses() != 343.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mesh_ffi_checksum_method_eventlistener_on_event() != 46383.toShort()) {
+    if (lib.uniffi_mesh_ffi_checksum_method_meshclienthandle_status() != 38366.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_mesh_ffi_checksum_method_eventlistener_on_event() != 25585.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1914,6 +1921,8 @@ sealed class FfiException(message: String): kotlin.Exception(message) {
         
         class InvalidInviteToken(message: String) : FfiException(message)
         
+        class InvalidOwnerKeypair(message: String) : FfiException(message)
+        
         class JoinFailed(message: String) : FfiException(message)
         
         class DiscoveryFailed(message: String) : FfiException(message)
@@ -1923,6 +1932,8 @@ sealed class FfiException(message: String): kotlin.Exception(message) {
         class Cancelled(message: String) : FfiException(message)
         
         class ReconnectFailed(message: String) : FfiException(message)
+        
+        class HostUnavailable(message: String) : FfiException(message)
         
 
     companion object ErrorHandler : UniffiRustCallStatusErrorHandler<FfiException> {
@@ -1938,11 +1949,13 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
         
             return when(buf.getInt()) {
             1 -> FfiException.InvalidInviteToken(FfiConverterString.read(buf))
-            2 -> FfiException.JoinFailed(FfiConverterString.read(buf))
-            3 -> FfiException.DiscoveryFailed(FfiConverterString.read(buf))
-            4 -> FfiException.StreamFailed(FfiConverterString.read(buf))
-            5 -> FfiException.Cancelled(FfiConverterString.read(buf))
-            6 -> FfiException.ReconnectFailed(FfiConverterString.read(buf))
+            2 -> FfiException.InvalidOwnerKeypair(FfiConverterString.read(buf))
+            3 -> FfiException.JoinFailed(FfiConverterString.read(buf))
+            4 -> FfiException.DiscoveryFailed(FfiConverterString.read(buf))
+            5 -> FfiException.StreamFailed(FfiConverterString.read(buf))
+            6 -> FfiException.Cancelled(FfiConverterString.read(buf))
+            7 -> FfiException.ReconnectFailed(FfiConverterString.read(buf))
+            8 -> FfiException.HostUnavailable(FfiConverterString.read(buf))
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
         
@@ -1958,24 +1971,32 @@ public object FfiConverterTypeFfiError : FfiConverterRustBuffer<FfiException> {
                 buf.putInt(1)
                 Unit
             }
-            is FfiException.JoinFailed -> {
+            is FfiException.InvalidOwnerKeypair -> {
                 buf.putInt(2)
                 Unit
             }
-            is FfiException.DiscoveryFailed -> {
+            is FfiException.JoinFailed -> {
                 buf.putInt(3)
                 Unit
             }
-            is FfiException.StreamFailed -> {
+            is FfiException.DiscoveryFailed -> {
                 buf.putInt(4)
                 Unit
             }
-            is FfiException.Cancelled -> {
+            is FfiException.StreamFailed -> {
                 buf.putInt(5)
                 Unit
             }
-            is FfiException.ReconnectFailed -> {
+            is FfiException.Cancelled -> {
                 buf.putInt(6)
+                Unit
+            }
+            is FfiException.ReconnectFailed -> {
+                buf.putInt(7)
+                Unit
+            }
+            is FfiException.HostUnavailable -> {
+                buf.putInt(8)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -2108,4 +2129,15 @@ public object FfiConverterSequenceTypeModelDto: FfiConverterRustBuffer<List<Mode
     )
     }
     
+ fun `generateOwnerKeypairHex`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_mesh_ffi_fn_func_generate_owner_keypair_hex(
+    
+        _status)
+}
+    )
+    }
+    
+
 
